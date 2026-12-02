@@ -23,7 +23,14 @@ Flow: Startup -> scrcpy-watch.bat -> scrcpy-watch.ps1 -> scrcpy.exe. When you cl
 
 ## Install
 1. Download the official scrcpy Windows zip matching your PC and unzip it. (e.g. https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip)
-2. Copy the scripts from this folder into that folder.
+2. Copy the scripts, i.e.:
+2.1. scrcpy-autostart-setup.bat
+2.2. scrcpy-start.bat
+2.3. scrcpy-stop.bat
+2.4. scrcpy-watch.bat
+2.5. scrcpy-finish.ps1
+2.6. scrcpy-watch.ps1
+from this folder into that folder.
 3. Double-click scrcpy-autostart-setup.bat, or run scrcpy-start.bat to test visibly.
 4. On the phone: enable USB debugging, set USB to file transfer, accept the Allow USB debugging prompt.
 
