@@ -1,0 +1,8 @@
+scrcpy.exe
+adb.exe
+*.dll
+scrcpy-server
+*.zip
+icon.png
+scrcpy.stop
+scrcpy-watch.log
