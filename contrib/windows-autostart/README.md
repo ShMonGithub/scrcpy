@@ -22,7 +22,7 @@ Flow: Startup -> scrcpy-watch.bat -> scrcpy-watch.ps1 -> scrcpy.exe. When you cl
 4. Any other exit (locked phone, unauthorised) is retried every 5 s. Log: scrcpy-watch.log.
 
 ## Install
-1. Download the official scrcpy Windows zip matching your PC and unzip it.
+1. Download the official scrcpy Windows zip matching your PC and unzip it. (e.g. https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip)
 2. Copy the scripts from this folder into that folder.
 3. Double-click scrcpy-autostart-setup.bat, or run scrcpy-start.bat to test visibly.
 4. On the phone: enable USB debugging, set USB to file transfer, accept the Allow USB debugging prompt.
