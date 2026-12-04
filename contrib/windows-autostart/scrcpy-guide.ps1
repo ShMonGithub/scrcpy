@@ -20,7 +20,7 @@ $script:G = @{}
 
 # ---- remembered choices ---------------------------------------------
 function Get-Settings {
-    $s = @{ AutoGuide = $true; Whose = 'own'; ParentApp = 'familylink'; Brand = 'Samsung Galaxy' }
+    $s = @{ AutoGuide = $true; Whose = 'own'; ParentApp = 'familylink'; Brand = 'Samsung Galaxy'; DevVisible = $false }
     if (Test-Path $script:SettingsFile) {
         try {
             $j = Get-Content $script:SettingsFile -Raw | ConvertFrom-Json
@@ -37,22 +37,22 @@ function Save-Settings($s) {
 $script:BrandSteps = [ordered]@{
     'Samsung Galaxy' = @{
         Show  = 'Settings > About phone > Software information. Tap "Build number" 7 times, then enter the phone PIN. "Developer mode has been turned on" means success.'
-        Dev   = 'Settings > scroll to the very bottom > Developer options. Switch Developer options ON, then switch USB debugging ON and tap OK.'
+        Dev   = 'Settings > scroll to the very bottom > Developer options. Make sure the switch at the top is ON. Scroll to the "Debugging" section and switch "USB debugging" ON, then tap OK.'
         Extra = 'No box? Pull down the notification bar, tap "Charging this device via USB" and choose "Transferring files". Also switch OFF Settings > Security and privacy > Auto Blocker (it blocks USB debugging).'
     }
     'Google Pixel / stock Android' = @{
         Show  = 'Settings > About phone. Tap "Build number" 7 times, then enter the phone PIN.'
-        Dev   = 'Settings > System > Developer options. Switch USB debugging ON and tap OK.'
+        Dev   = 'Settings > System > Developer options. Make sure the switch at the top is ON. In the "Debugging" section switch "USB debugging" ON and tap OK.'
         Extra = 'No box? Pull down the notification bar, tap "Charging this device via USB" and choose "File transfer".'
     }
     'Xiaomi / Redmi / POCO' = @{
         Show  = 'Settings > About phone. Tap "OS version" (or "MIUI version") 7 times.'
-        Dev   = 'Settings > Additional settings > Developer options. Switch USB debugging ON and tap OK. (To control the phone from the PC also switch ON "USB debugging (Security settings)".)'
+        Dev   = 'Settings > Additional settings > Developer options. Make sure the switch at the top is ON. In the "Debugging" section switch "USB debugging" ON and tap OK. (To control the phone from the PC also switch ON "USB debugging (Security settings)".)'
         Extra = 'No box? Pull down the notification bar > USB > "File transfer".'
     }
     'Other Android' = @{
         Show  = 'Settings > About phone (sometimes under "Software information"). Tap "Build number" 7 times.'
-        Dev   = 'Settings > Developer options (or System > Developer options). Switch USB debugging ON.'
+        Dev   = 'Settings > Developer options (or System > Developer options). Make sure the switch at the top is ON, then find "USB debugging" (usually in the "Debugging" section) and switch it ON.'
         Extra = 'No box? Notification bar > USB > "File transfer".'
     }
 }
@@ -114,7 +114,7 @@ function Get-PcLines([string]$Extra) {
     return $x
 }
 
-function Get-GuideText([string]$Whose, [string]$App, [string]$Brand) {
+function Get-GuideText([string]$Whose, [string]$App, [string]$Brand, [bool]$DevVisible) {
     $b = $script:BrandSteps[$Brand]
     if (-not $b) { $b = $script:BrandSteps['Other Android'] }
     $L = New-Object System.Collections.Generic.List[string]
@@ -124,10 +124,11 @@ function Get-GuideText([string]$Whose, [string]$App, [string]$Brand) {
         $L.Add('')
         $L.Add("=== 2. ON THE CHILD'S PHONE ===")
         $L.Add('1. Keep the phone connected to the internet for a minute so the parent''s change arrives.')
-        $L.Add('2. Show Developer options: ' + $b.Show)
-        $L.Add('   If it says the action is not allowed, step 1 has not reached the phone yet: wait and retry.')
+        $n = 2
+        if (-not $DevVisible) { $L.Add("${n}. Show Developer options (hidden until you do this once): " + $b.Show); $n++ }
+        $L.Add("${n}. Turn on USB debugging: " + $b.Dev)
+        $L.Add('   If it says the action is not allowed, or the switch is greyed out, step 1 has not reached the phone yet: wait and retry.')
         $L.Add('   On recent Android versions the phone may ask for the Parental Controls PIN.')
-        $L.Add('3. Turn on USB debugging: ' + $b.Dev)
         $L.Add('')
         $L.Add('=== 3. ON THE PC ===')
         foreach ($t in (Get-PcLines $b.Extra)) { $L.Add($t) }
@@ -136,8 +137,9 @@ function Get-GuideText([string]$Whose, [string]$App, [string]$Brand) {
         $L.Add('Developer options also lets a child bypass screen-time limits from a PC. Many parents switch the Developer options setting OFF again in the parent app when they are done.')
     } else {
         $L.Add('=== ON THE PHONE ===')
-        $L.Add('1. Show Developer options (only once): ' + $b.Show)
-        $L.Add('2. Turn on USB debugging: ' + $b.Dev)
+        $n = 1
+        if (-not $DevVisible) { $L.Add("${n}. Show Developer options (hidden until you do this once): " + $b.Show); $n++ }
+        $L.Add("${n}. Turn on USB debugging: " + $b.Dev)
         $L.Add('')
         $L.Add('=== ON THE PC ===')
         foreach ($t in (Get-PcLines $b.Extra)) { $L.Add($t) }
@@ -163,8 +165,10 @@ function Update-GuideText {
     foreach ($r in $G.appRadios) { if ($r.Checked) { $app = [string]$r.Tag } }
     $brand = [string]$G.combo.SelectedItem
     $G.gbApp.Enabled = ($whose -eq 'child')
-    $G.box.Text = Get-GuideText $whose $app $brand
-    Save-Settings @{ AutoGuide = $G.chk.Checked; Whose = $whose; ParentApp = $app; Brand = $brand }
+    $dev = [bool]$G.chkDev.Checked
+    $dev = [bool]$G.chkDev.Checked
+    $G.box.Text = Get-GuideText $whose $app $brand $dev
+    Save-Settings @{ AutoGuide = $G.chk.Checked; Whose = $whose; ParentApp = $app; Brand = $brand; DevVisible = $dev }
 }
 
 function Show-Guide {
@@ -208,6 +212,11 @@ function Show-Guide {
     foreach ($k in $script:BrandSteps.Keys) { [void]$combo.Items.Add($k) }
     $G.combo = $combo
 
+    $chkDev = New-Object System.Windows.Forms.CheckBox
+    $chkDev.Text = 'Developer options already visible'
+    $chkDev.SetBounds(425, 203, 190, 24); $chkDev.Checked = [bool]$s.DevVisible
+    $G.chkDev = $chkDev
+
     $box = New-Object System.Windows.Forms.TextBox
     $box.Multiline = $true; $box.ReadOnly = $true; $box.ScrollBars = 'Vertical'
     $box.Font = New-Object System.Drawing.Font('Consolas', 10)
@@ -227,7 +236,7 @@ function Show-Guide {
     $btn = New-Object System.Windows.Forms.Button
     $btn.Text = 'Close'; $btn.SetBounds(512, 656, 100, 30)
 
-    $f.Controls.AddRange(@($info, $gbWhose, $gbApp, $lbl, $combo, $box, $status, $chk, $btn))
+    $f.Controls.AddRange(@($info, $gbWhose, $gbApp, $lbl, $combo, $chkDev, $box, $status, $chk, $btn))
 
     # restore the remembered choices BEFORE connecting the events
     if ($s.Whose -eq 'child') { $G.rbChild.Checked = $true } else { $G.rbOwn.Checked = $true }
@@ -241,6 +250,7 @@ function Show-Guide {
     $G.rbChild.Add_CheckedChanged({ Update-GuideText })
     foreach ($r in $G.appRadios) { $r.Add_CheckedChanged({ Update-GuideText }) }
     $combo.Add_SelectedIndexChanged({ Update-GuideText })
+    $chkDev.Add_CheckedChanged({ Update-GuideText })
     $chk.Add_CheckedChanged({ Update-GuideText })
     $btn.Add_Click({ $script:GuideForm.Close() })
     $f.Add_FormClosed({ $script:GuideForm = $null })
