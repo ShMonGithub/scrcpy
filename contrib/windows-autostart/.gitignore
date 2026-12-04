@@ -3,6 +3,8 @@ adb.exe
 *.dll
 scrcpy-server
 *.zip
-icon.png
 scrcpy.stop
-scrcpy-watch.log
+*.log
+scrcpy-diagnostic.txt
+scrcpy-settings.json
+scrcpy-mirror-*.ico

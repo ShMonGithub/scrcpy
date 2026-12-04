@@ -1,15 +1,11 @@
 @echo off
-title scrcpy START button
+title scrcpy START (visible mode)
 rem =====================================================
-rem  scrcpy-start.bat (v7) - VISIBLE launcher
-rem  Purpose : same watcher as scrcpy-watch.bat, but you
-rem            see what it does. Good for diagnosing.
+rem  scrcpy-start.bat (v8) - run the tray app WITH a console
+rem  Purpose : see every message (diagnosis). The tray icon
+rem            still appears. Close this window to quit.
 rem  Input   : none.  Output : messages in this window.
 rem =====================================================
 cd /d "%~dp0"
-echo scrcpy START - I am watching for your phone.
-echo Plug it in with USB and unlock its screen.
-echo (Keep this window open; Ctrl+C or close it to quit.)
-echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scrcpy-watch.ps1" -Visible
+powershell -NoProfile -ExecutionPolicy Bypass -STA -File "%~dp0scrcpy-tray.ps1" -Console
 pause
