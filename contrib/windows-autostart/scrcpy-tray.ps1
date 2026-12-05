@@ -112,6 +112,7 @@ function Start-Mirror($state) {
     $script:phoneSerial = $state.Serial
     Write-Log "starting scrcpy for $($state.Serial)"
     try {
+        Set-MirrorIcon
         $script:proc = Start-Process -FilePath $script:ScrcpyExe -ArgumentList '--no-audio' `
             -WorkingDirectory $script:AppDir -NoNewWindow -PassThru `
             -RedirectStandardOutput $script:OutLog -RedirectStandardError $script:ErrLog
@@ -179,7 +180,7 @@ function Invoke-Tick {
                 if ($newIds.Count -gt 0 -or $script:probeRequest) {
                     $script:probeRequest = $false
                     $names = ($usb | Where-Object { $newIds -contains $_.Id } | ForEach-Object { $_.Name }) -join ' '
-                    $phoneish = ($names -match 'ADB|Android|SAMSUNG|Galaxy|SM-|Mobile|Pixel|Xiaomi|Redmi|POCO|OnePlus|Huawei|Honor|Motorola|Phone|MTP')
+                    $phoneish = Test-PhoneLike $names ($usb | Where-Object { $newIds -contains $_.Id })
                     Write-Log "new USB device(s): $($newIds.Count)  phone-like: $phoneish"
                     if ($newIds.Count -gt 0 -or $phoneish) { Begin-Probe $phoneish }
                 }

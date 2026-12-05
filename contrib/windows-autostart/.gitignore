@@ -8,3 +8,5 @@ scrcpy.stop
 scrcpy-diagnostic.txt
 scrcpy-settings.json
 scrcpy-mirror-*.ico
+PhoneMirror.exe
+scrcpy-mirror-*.png

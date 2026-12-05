@@ -218,3 +218,5 @@ function Export-Diagnostics {
     $L | Set-Content -Path $out -Encoding UTF8
     return $out
 }
+
+. "$PSScriptRoot\scrcpy-shortcuts.ps1"
