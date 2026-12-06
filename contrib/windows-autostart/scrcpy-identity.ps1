@@ -58,6 +58,21 @@ public static class PmWin {
         PropVariantClear(ref pv);
     }
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
+    static extern int SHGetPropertyStoreFromParsingName(string pszPath, IntPtr pbc, int flags, ref Guid riid,
+        [MarshalAs(UnmanagedType.Interface)] out IPropertyStore propertyStore);
+
+    public static int SetLinkAppId(string path, string id) {
+        Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
+        IPropertyStore ps;
+        int hr = SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, 2, ref iid, out ps);
+        if (hr != 0 || ps == null) return hr;
+        SetString(ps, 5, id);
+        ps.Commit();
+        Marshal.ReleaseComObject(ps);
+        return 0;
+    }
+
     public static int Identify(IntPtr hwnd, string id, string relaunchCmd, string name,
                                string iconRes, IntPtr bigIcon, IntPtr smallIcon) {
         if (bigIcon != IntPtr.Zero)   SendMessage(hwnd, 0x80, (IntPtr)1, bigIcon);    // WM_SETICON, ICON_BIG

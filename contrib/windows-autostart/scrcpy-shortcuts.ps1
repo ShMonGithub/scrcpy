@@ -127,6 +127,11 @@ function New-AppShortcut([string]$LinkPath) {
     $lnk.WindowStyle = 7
     $lnk.Description = 'Phone Mirror (scrcpy) - starts the tray app'
     $lnk.Save()
+    try {
+        if (-not ('PmWin' -as [type])) { Add-Type -TypeDefinition $script:PmWinSource }
+        $hr = [PmWin]::SetLinkAppId($LinkPath, 'PhoneMirror.ScrcpyTray')
+        if ($hr -ne 0) { Write-Log ("shortcut AppID failed: hr=$hr for $LinkPath") }
+    } catch { Write-Log ('shortcut AppID error: ' + $_.Exception.Message) }
 }
 function Get-StartupLink   { Join-Path ([Environment]::GetFolderPath('Startup'))  'Phone Mirror (scrcpy).lnk' }
 function Get-DesktopLink   { Join-Path ([Environment]::GetFolderPath('Desktop'))  'Phone Mirror (scrcpy).lnk' }
@@ -144,7 +149,7 @@ Set-AppIdentity
 
 function Test-PhoneLike([string]$Names, $Devices) {
     $byName = ($Names -match 'ADB|Android|SAMSUNG|Galaxy|SM-|Mobile|Pixel|Xiaomi|Redmi|POCO|OnePlus|Huawei|Honor|Motorola|Phone|MTP')
-    $vid = 'VID_(04E8|18D1|2717|12D1|2A70|22B8|1004|0FCE|0BB4|22D9|0B05|17EF|19D2|2E04|2D95|0E8D|05C6)'
+    $vid = 'VID_(04E8|18D1|2717|12D1|2A70|22B8|1004|0FCE|0BB4|22D9|19D2|2E04|2D95|05C6)'
     $byVid = $false
     foreach ($d in @($Devices)) { if ([string]$d.Id -match $vid) { $byVid = $true } }
     $ids = ((@($Devices) | ForEach-Object { $_.Id }) -join ' ; ')

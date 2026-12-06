@@ -64,6 +64,30 @@ function Get-AdbState {
     return $result
 }
 
+# ---- the phone's own name, as in Settings > About phone -------------
+# Name + model, unless the name already contains the model.
+function Get-PhoneName([string]$Serial) {
+    if (-not $Serial) { return '' }
+    if (-not (Test-Path $script:AdbExe)) { return $Serial }
+    $name = ''; $model = ''; $old = $null
+    try {
+        $old = [Console]::OutputEncoding
+        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+        $name = (& $script:AdbExe -s $Serial shell settings get global device_name 2>$null | Out-String).Trim()
+        if (-not $name -or $name -match '^(null|error|Exception)') {
+            $name = (& $script:AdbExe -s $Serial shell settings get secure bluetooth_name 2>$null | Out-String).Trim()
+        }
+        if ($name -match '^(null|error|Exception)') { $name = '' }
+        $model = (& $script:AdbExe -s $Serial shell getprop ro.product.model 2>$null | Out-String).Trim()
+    } catch { } finally {
+        if ($old) { try { [Console]::OutputEncoding = $old } catch { } }
+    }
+    if ($name -and $model -and ($name.IndexOf($model, [StringComparison]::OrdinalIgnoreCase) -lt 0)) { return "$name - $model" }
+    if ($name)  { return $name }
+    if ($model) { return $model }
+    return $Serial
+}
+
 # ---- list present USB devices WITHOUT touching adb ------------------
 # Works whatever driver is installed (Samsung, Google, generic...).
 function Get-UsbDevices {

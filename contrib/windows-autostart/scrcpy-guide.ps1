@@ -351,7 +351,11 @@ function Set-GuideStatusText {
 # "mirroring <serial>", the phone is authorised: learn its language now.
 function Update-GuideStatus([string]$Text, [string]$Color) {
     $script:GuideLastColor = $Color
-    if ($Color -eq 'green' -and $Text -match '^mirroring (\S+)') { Save-PhoneLanguage $Matches[1]; Start-MirrorIdentity }
+    if ($Color -eq 'green' -and $script:phoneSerial) {
+        Save-PhoneLanguage $script:phoneSerial
+        Start-MirrorIdentity
+        if ($script:GuideForm -and -not $script:GuideForm.IsDisposed) { try { $script:GuideForm.Close() } catch {} }
+    }
     Set-GuideStatusText
 }
 

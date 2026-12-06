@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-#  scrcpy-tray.ps1 (v8.1) - the tray application
+#  scrcpy-tray.ps1 (v8.4) - the tray application
 #  PURPOSE : sit in the system tray, open the phone mirror when the phone
 #            is plugged in (or on double-click), and release/eject the
 #            phone cleanly.
@@ -32,12 +32,13 @@ if (-not $created) {
 
 if ((Test-Path $script:LogFile) -and ((Get-Item $script:LogFile).Length -gt 1MB)) { Remove-Item $script:LogFile -ErrorAction SilentlyContinue }
 Remove-Item $script:FlagFile -ErrorAction SilentlyContinue
-Write-Log '=== tray app started (v8.1) ==='
+Write-Log '=== tray app started (v8.4) ==='
 
 # =====================  STATE  =======================================
 $script:mode           = 'idle'    # idle | probing | mirroring | retry | parked
 $script:known          = @()
 $script:probeRequest   = $true
+$script:firstScan      = $true
 $script:probePhoneish  = $true
 $script:probeStart     = Get-Date
 $script:probeDeadline  = Get-Date
@@ -75,9 +76,9 @@ $miExit   = $menu.Items.Add('Exit')
 $tray.ContextMenuStrip = $menu
 
 # change icon colour + texts (tray, menu AND the guide window's live line)
-function Set-Status([string]$Color, [string]$Text) {
+function Set-Status([string]$Color, [string]$Text, [string]$Tip = '') {
     $tray.Icon = $icons[$Color]
-    $short = 'Phone mirror: ' + $Text
+    if ($Tip) { $short = $Tip } else { $short = 'Phone mirror: ' + $Text }
     if ($short.Length -gt 62) { $short = $short.Substring(0, 62) }
     $tray.Text = $short
     $miStatus.Text = 'Status: ' + $Text
@@ -105,15 +106,20 @@ function Begin-Probe([bool]$Phoneish) {
 function Request-Open {
     if ($script:mode -eq 'mirroring') { Show-Toast 'Phone mirror' 'The mirror is already open.'; return }
     $script:fails = 0
-    Begin-Probe $true
+    $nm = (Get-UsbDevices | ForEach-Object { $_.Name }) -join ' '
+    Begin-Probe (Test-PhoneLike $nm @())
 }
 
 function Start-Mirror($state) {
     $script:phoneSerial = $state.Serial
     Write-Log "starting scrcpy for $($state.Serial)"
+    $script:phoneName = Get-PhoneName $state.Serial
+    Write-Log "phone name: $($script:phoneName)"
+    $title = ($script:phoneName -replace '"', '')
     try {
         Set-MirrorIcon
-        $script:proc = Start-Process -FilePath $script:ScrcpyExe -ArgumentList '--no-audio' `
+        $script:proc = Start-Process -FilePath $script:ScrcpyExe `
+            -ArgumentList ('--no-audio --window-title="' + $title + '"') `
             -WorkingDirectory $script:AppDir -NoNewWindow -PassThru `
             -RedirectStandardOutput $script:OutLog -RedirectStandardError $script:ErrLog
         $null = $script:proc.Handle
@@ -124,7 +130,7 @@ function Start-Mirror($state) {
     }
     $script:mirrorStart = Get-Date
     $script:mode = 'mirroring'
-    Set-Status 'green' ('mirroring ' + $state.Serial)
+    Set-Status 'green' ('mirrored: ' + $script:phoneName) ('Phone mirrored: ' + $script:phoneName)
 }
 
 function Stop-AndEject([string]$Why) {
@@ -180,7 +186,10 @@ function Invoke-Tick {
                 if ($newIds.Count -gt 0 -or $script:probeRequest) {
                     $script:probeRequest = $false
                     $names = ($usb | Where-Object { $newIds -contains $_.Id } | ForEach-Object { $_.Name }) -join ' '
-                    $phoneish = Test-PhoneLike $names ($usb | Where-Object { $newIds -contains $_.Id })
+                                    $newDevs = @($usb | Where-Object { $newIds -contains $_.Id })
+                    if ($script:firstScan) { $newDevs = @() }
+                    $script:firstScan = $false
+                    $phoneish = Test-PhoneLike $names $newDevs
                     Write-Log "new USB device(s): $($newIds.Count)  phone-like: $phoneish"
                     if ($newIds.Count -gt 0 -or $phoneish) { Begin-Probe $phoneish }
                 }
