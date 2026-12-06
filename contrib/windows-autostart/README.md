@@ -3,7 +3,7 @@
 **Summary.** Add-on scripts for the official [scrcpy](https://github.com/Genymobile/scrcpy) Windows release.
 A phone icon sits in the system tray. Plug in your Android phone (or double-click the icon) and the screen mirror opens.
 Close the mirror and the phone is released and ejected, so Windows says it is safe to unplug.
-The app starts with Windows. If USB debugging is not on yet, a guide opens by itself, in English, French or Persian, for your own phone or for a child's phone managed by a parent app.
+The app starts with Windows. If USB debugging is not on yet, a guide opens by itself, in English, French or Persian, for your own phone or for a child's phone managed by a parent app. The tray text and the mirror window title show the phone's own name, plus its model when the name does not already contain it.
 It contains no scrcpy code and no binaries: you add these scripts to the official scrcpy folder.
 
 ## At a glance
@@ -56,7 +56,7 @@ scrcpy-stop.bat -> scrcpy-eject.ps1 -> asks the tray app (or does it itself)
 1. Download the official scrcpy Windows zip that matches your PC from the [releases page](https://github.com/Genymobile/scrcpy/releases) and unzip it. For a 64-bit Intel/AMD PC: [scrcpy-win64-v5.0.1.zip](https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip). (Windows on ARM needs the ARM64 build.)
 2. Copy all the files of this folder into the unzipped scrcpy folder, next to `scrcpy.exe`.
 3. Double-click `scrcpy-setup.bat`. It removes older versions of these scripts, creates the icons and shortcuts (Desktop, Start menu, Windows startup) and starts the app.
-4. Optional, for the taskbar: plug in the phone, and when the mirror opens, right-click its taskbar button > **Pin to taskbar**. Pin it from the mirror's own button: a shortcut pinned from the Start menu or the Desktop does not merge with the mirror window, and you would see two icons.
+4. Optional, for the taskbar: plug in the phone, and when the mirror opens, right-click its taskbar button > **Pin to taskbar**. You can pin either the running mirror's own taskbar button or the "Phone Mirror (scrcpy)" entry of the Start menu or Desktop: both carry the same identity, so they merge into one button. A pin made with an older version has no identity: unpin it, run `scrcpy-setup.bat` again, and pin again.
 
 ## One-time phone setup
 
@@ -89,7 +89,7 @@ The language is remembered per phone: once USB debugging works, the app reads th
 | No icon after setup | Run `scrcpy-start.bat` and read the messages |
 | Orange icon | Unlock the phone and tap Allow, or follow the guide |
 | The guide does not open by itself | Tick *Open this guide automatically...* at the bottom of the guide |
-| Two taskbar icons | Unpin the old one, then pin from the mirror window's own taskbar button |
+| Two taskbar icons | Unpin the old button, run `scrcpy-setup.bat` again, then pin again (from the mirror's button or the Start menu entry) |
 | Mirror never opens on one PC | Run `scrcpy-diagnose.bat` and attach `scrcpy-diagnostic.txt` (it contains your phone's serial number) |
 | Windows refuses to eject | Use *Safely unplug phone* from the tray menu |
 
@@ -97,7 +97,7 @@ The language is remembered per phone: once USB debugging works, the app reads th
 
 1. Every 3 seconds the app lists USB devices through Windows. It does not call adb, so adb never holds the phone while idle.
 2. A new USB device triggers a 45-second check with `adb devices`. State `device` starts `scrcpy.exe --no-audio`.
-3. A USB device counts as a phone when its name or its USB vendor ID (Samsung, Google, Xiaomi and others) looks like one. If a phone is present but adb sees nothing for 10 seconds, the guide opens. The guide window is not modal: watching continues, and its status line follows the phone's state.
+3. A USB device counts as a phone when its name or its USB vendor ID (Samsung, Google, Xiaomi and others) looks like one. If a phone is present but adb sees nothing for 10 seconds, the guide opens. The guide window is not modal: watching continues, and its status line follows the phone's state. The guide opens only for a phone that is really connected, and it closes by itself when the mirror starts. At start-up only device names count, so USB parts built into the PC are never taken for a phone.
 4. When scrcpy ends, adb is always stopped. Exit code 0 after 3 seconds or more means you closed the window, so the phone is ejected.
 5. Only the phone whose adb serial matches is ejected. Everything is written to `scrcpy-tray.log`. Your guide choices are kept in `scrcpy-settings.json`.
 
