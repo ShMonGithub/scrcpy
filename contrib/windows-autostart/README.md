@@ -14,7 +14,7 @@ It contains no scrcpy code and no binaries: you add these scripts to the officia
 | Mirror the phone | Plug it in (or double-click the tray icon) |
 | Unplug safely | Close the mirror window, or tray menu > Safely unplug phone |
 | Set up USB debugging | Follows by itself, or tray menu > Phone setup guide |
-| Uninstall | In `cmd`: `scrcpy-setup.bat -Uninstall` |
+| Uninstall | In `cmd`: `scrcpy-setup.bat -Uninstall` (removes the shortcuts and `PhoneMirror.exe`). Then unpin the taskbar button by hand: right-click it > Unpin from taskbar |
 
 ```
 Windows start / Desktop / Start menu / taskbar -> PhoneMirror.exe -> scrcpy-tray.vbs -> scrcpy-tray.ps1 (tray icon)
