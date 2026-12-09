@@ -1,27 +1,17 @@
 ﻿# =====================================================================
-#  scrcpy-setup.ps1 (v8.3) - one-time installer, with a clean dialog
+#  scrcpy-setup.ps1 (v8.5) - one-time installer, with a clean dialog
 #  PURPOSE : remove old versions, create icons and the launcher .exe,
 #            add shortcuts (Startup folder = start with Windows, Desktop,
 #            Start menu), then start the tray app.
 #            No console window: a small progress box, then a message box.
 #  INPUT   : -Uninstall  removes the shortcuts and stops the app
+#            -Quiet      no final message box (used by the installer)
+#            -NoStart    do not start the tray app (the installer starts it)
 #  OUTPUT  : message boxes; shortcuts; .ico files and PhoneMirror.exe here;
 #            details in scrcpy-tray.log
 # =====================================================================
-    if ($Uninstall) {
-        Remove-Item (Get-StartupLink), (Get-DesktopLink), (Get-StartMenuLink) -ErrorAction SilentlyContinue
-        $launcher = Join-Path $script:AppDir 'PhoneMirror.exe'
-        Remove-Item $launcher -Force -ErrorAction SilentlyContinue
-        $form.Close()
-        if (-not $Quiet) {
-            if (Test-Path $launcher) {
-                Show-Box "The shortcuts are removed and the app is stopped, but PhoneMirror.exe could not be deleted (it is still in use).`nClose it, then delete it by hand.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar." 'Warning'
-            } else {
-                Show-Box "Phone Mirror is uninstalled: the shortcuts and PhoneMirror.exe are removed and the app is stopped.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar.`nYou can then delete this folder." 'Information'
-            }
-        }
-        exit
-    }
+param([switch]$Uninstall, [switch]$Quiet, [switch]$NoStart)
+
 . "$PSScriptRoot\scrcpy-common.ps1"
 $script:ConsoleMode = $false
 Add-Type -AssemblyName System.Windows.Forms
@@ -76,10 +66,12 @@ try {
         $launcher = Join-Path $script:AppDir 'PhoneMirror.exe'
         Remove-Item $launcher -Force -ErrorAction SilentlyContinue
         $form.Close()
-        if (Test-Path $launcher) {
-            Show-Box "The shortcuts are removed and the app is stopped, but PhoneMirror.exe could not be deleted (it is still in use).`nClose it, then delete it by hand.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar." 'Warning'
-        } else {
-            Show-Box "Phone Mirror is uninstalled: the shortcuts and PhoneMirror.exe are removed and the app is stopped.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar.`nYou can then delete this folder." 'Information'
+        if (-not $Quiet) {
+            if (Test-Path $launcher) {
+                Show-Box "The shortcuts are removed and the app is stopped, but PhoneMirror.exe could not be deleted (it is still in use).`nClose it, then delete it by hand.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar." 'Warning'
+            } else {
+                Show-Box "Phone Mirror is uninstalled: the shortcuts and PhoneMirror.exe are removed and the app is stopped.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar.`nYou can then delete this folder." 'Information'
+            }
         }
         exit
     }
@@ -104,18 +96,22 @@ try {
     New-AppShortcut (Get-DesktopLink)
     New-AppShortcut (Get-StartMenuLink)
 
-    Say 'Starting the app...'
-    Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $script:AppDir 'scrcpy-tray.vbs') + '"')
-    Start-Sleep -Milliseconds 1200
+    if (-not $NoStart) {
+        Say 'Starting the app...'
+        Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $script:AppDir 'scrcpy-tray.vbs') + '"')
+        Start-Sleep -Milliseconds 1200
+    }
     $form.Close()
 
-    $msg = "Phone Mirror is installed and running.`n`n" +
-           "- Look for the phone icon near the clock (click the ^ arrow if it is hidden).`n" +
-           "- It starts with Windows. Shortcuts are on the Desktop and in the Start menu.`n" +
-           "- To pin it to the taskbar: Start menu > Phone Mirror (scrcpy) > right-click > Pin to taskbar.`n`n" +
-           "First time with a phone? Right-click the tray icon > Phone setup guide."
-    if (-not $launcherOk) { $msg += "`n`nNote: the launcher could not be built, so the shortcuts use the script launcher (see scrcpy-tray.log)." }
-    Show-Box $msg 'Information'
+    if (-not $Quiet) {
+        $msg = "Phone Mirror is installed and running.`n`n" +
+               "- Look for the phone icon near the clock (click the ^ arrow if it is hidden).`n" +
+               "- It starts with Windows. Shortcuts are on the Desktop and in the Start menu.`n" +
+               "- To pin it to the taskbar: Start menu > Phone Mirror (scrcpy) > right-click > Pin to taskbar.`n`n" +
+               "First time with a phone? Right-click the tray icon > Phone setup guide."
+        if (-not $launcherOk) { $msg += "`n`nNote: the launcher could not be built, so the shortcuts use the script launcher (see scrcpy-tray.log)." }
+        Show-Box $msg 'Information'
+    }
 }
 catch {
     try { $form.Close() } catch {}
