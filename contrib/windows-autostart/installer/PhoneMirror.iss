@@ -71,11 +71,6 @@ begin
   Result := not IsQuietUninstall();
 end;
 
-function IsSilentInstall(): Boolean;
-begin
-  Result := HasParam('/VERYSILENT') or HasParam('/SILENT');
-end;
-
 function UninstKey(): String;
 begin
   Result := ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1');
