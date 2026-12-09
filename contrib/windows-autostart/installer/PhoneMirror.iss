@@ -116,6 +116,13 @@ begin
   Exec(PsExe(), '-NoProfile -ExecutionPolicy Bypass -Command "' + ProcFilter(Dir) + '$p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 2"', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
+procedure ShowStep(const Title, Desc: String);
+begin
+  WizardForm.PageNameLabel.Caption := Title;
+  WizardForm.PageDescriptionLabel.Caption := Desc;
+  WizardForm.Update;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   UninstPath, PrevDir, Msg: String;
@@ -128,16 +135,30 @@ begin
   if not WizardSilent then
   begin
     if Running then
-      Msg := 'Phone Mirror is running.' + #13#10 + #13#10 + 'The installer will now close it, remove the previous version, then install the new one.'
+      Msg := 'Phone Mirror is running and a previous version is installed.' + #13#10 + #13#10 +
+             'Setup will now:' + #13#10 +
+             '  1. Close Phone Mirror automatically' + #13#10 +
+             '  2. Uninstall the previous version' + #13#10 +
+             '  3. Install the new version' + #13#10 + #13#10 +
+             'Your settings are not affected. Click OK to continue.'
     else
-      Msg := 'A previous version of Phone Mirror is installed.' + #13#10 + #13#10 + 'The installer will now remove it, then install the new one.';
+      Msg := 'A previous version of Phone Mirror is installed.' + #13#10 + #13#10 +
+             'Setup will now:' + #13#10 +
+             '  1. Uninstall the previous version' + #13#10 +
+             '  2. Install the new version' + #13#10 + #13#10 +
+             'Click OK to continue.';
     if MsgBox(Msg, mbInformation, MB_OKCANCEL) = IDCANCEL then
     begin
       Result := 'Installation cancelled. Nothing was changed.';
       Exit;
     end;
   end;
-  StopApp(PrevDir);
+  if Running then
+  begin
+    ShowStep('Closing Phone Mirror', 'Phone Mirror is being closed. Please wait...');
+    StopApp(PrevDir);
+  end;
+  ShowStep('Removing the previous version', 'The previous version is being uninstalled. Please wait...');
   if not Exec(UninstPath, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
   begin
     Result := 'The previous version could not be removed (error ' + IntToStr(Code) + '). Close Phone Mirror and run this installer again.';
@@ -149,5 +170,9 @@ begin
     Sleep(500);
   end;
   if RegKeyExists(HKCU, UninstKey()) then
+  begin
     Result := 'The previous version is still installed. Close Phone Mirror and run this installer again.';
+    Exit;
+  end;
+  ShowStep('Previous version removed', 'The previous version was uninstalled. The new version is being installed...');
 end;
