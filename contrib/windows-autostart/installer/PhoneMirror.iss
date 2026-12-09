@@ -71,6 +71,11 @@ begin
   Result := not IsQuietUninstall();
 end;
 
+function IsSilentInstall(): Boolean;
+begin
+  Result := HasParam('/VERYSILENT') or HasParam('/SILENT');
+end;
+
 function UninstKey(): String;
 begin
   Result := ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1');
@@ -121,6 +126,29 @@ begin
   Exec(PsExe(), '-NoProfile -ExecutionPolicy Bypass -Command "' + ProcFilter(Dir) + '$p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 2"', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
+function IsSilentInstall(): Boolean;
+begin
+  Result := WizardSilent;
+end;
+
+function PhoneConnected(const Dir: String): Boolean;
+var
+  Code: Integer;
+  D: String;
+begin
+  Result := False;
+  D := Dir;
+  StringChangeEx(D, '''', '''''', True);
+  if Exec(PsExe(), '-NoProfile -ExecutionPolicy Bypass -Command "try { . ''' + D + '\scrcpy-common.ps1''; $u=@(Get-UsbDevices); $n=($u | ForEach-Object { $_.Name }) -join '' ''; if (Test-PhoneLike $n $u) { exit 1 } else { exit 0 } } catch { exit 0 }"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Result := (Code = 1);
+end;
+
+procedure ReleasePhone(const Dir: String);
+begin
+  SaveStringToFile(Dir + '\scrcpy.stop', '', False);
+  Sleep(7000);
+end;
+
 procedure ShowStep(const Title, Desc: String);
 begin
   WizardForm.PageNameLabel.Caption := Title;
@@ -131,7 +159,7 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   UninstPath, PrevDir, Msg: String;
-  Code, I: Integer;
+  Code, I, R: Integer;
   Running: Boolean;
 begin
   Result := '';
@@ -142,9 +170,10 @@ begin
     if Running then
       Msg := 'Phone Mirror is running and a previous version is installed.' + #13#10 + #13#10 +
              'Setup will now:' + #13#10 +
-             '  1. Close Phone Mirror automatically' + #13#10 +
-             '  2. Uninstall the previous version' + #13#10 +
-             '  3. Install the new version' + #13#10 + #13#10 +
+             '  1. Check that no phone is connected (if one is, you will be asked to unplug it safely)' + #13#10 +
+             '  2. Close Phone Mirror automatically' + #13#10 +
+             '  3. Uninstall the previous version' + #13#10 +
+             '  4. Install the new version' + #13#10 + #13#10 +
              'Your settings are not affected. Click OK to continue.'
     else
       Msg := 'A previous version of Phone Mirror is installed.' + #13#10 + #13#10 +
@@ -156,6 +185,29 @@ begin
     begin
       Result := 'Installation cancelled. Nothing was changed.';
       Exit;
+    end;
+  end;
+  if Running and (not WizardSilent) then
+  begin
+    ShowStep('Checking for a connected phone', 'Please wait...');
+    if PhoneConnected(PrevDir) then
+    begin
+      ShowStep('Releasing the phone', 'The phone is being released safely. Please wait...');
+      ReleasePhone(PrevDir);
+      while PhoneConnected(PrevDir) do
+      begin
+        R := MsgBox('A phone is still connected.' + #13#10 + #13#10 +
+               'Please unplug the USB cable now. Wait for the "Safe To Remove Hardware" message first. If it did not appear, right-click the Phone Mirror icon near the clock and choose "Safely unplug phone".' + #13#10 + #13#10 +
+               'Retry: check again' + #13#10 +
+               'Ignore: continue anyway (no phone is connected)' + #13#10 +
+               'Abort: cancel the installation', mbInformation, MB_ABORTRETRYIGNORE);
+        if R = IDABORT then
+        begin
+          Result := 'Installation cancelled. Nothing was uninstalled.';
+          Exit;
+        end;
+        if R = IDIGNORE then Break;
+      end;
     end;
   end;
   if Running then
@@ -179,5 +231,6 @@ begin
     Result := 'The previous version is still installed. Close Phone Mirror and run this installer again.';
     Exit;
   end;
+  StopApp(PrevDir);
   ShowStep('Previous version removed', 'The previous version was uninstalled. The new version is being installed...');
 end;
