@@ -15,7 +15,6 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputBaseFilename=PhoneMirror-Setup-8.4-test
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
