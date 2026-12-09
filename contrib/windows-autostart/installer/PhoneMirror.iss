@@ -5,7 +5,8 @@
 [Setup]
 AppId={{CCD30F0C-DFD8-43E1-BFB6-9E337A7A9684}
 AppName=Phone Mirror (scrcpy)
-AppVersion=8.4-test
+AppVersion=8.5-test
+OutputBaseFilename=PhoneMirror-Setup-8.5-test
 AppPublisher=ShMonGithub
 AppPublisherURL=https://github.com/ShMonGithub/scrcpy
 AppSupportURL=https://github.com/ShMonGithub/scrcpy/issues
