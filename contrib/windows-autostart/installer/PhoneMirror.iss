@@ -3,7 +3,7 @@
 #endif
 
 [Setup]
-AppId={{PUT-YOUR-EXISTING-GUID-HERE}
+AppId={{CCD30F0C-DFD8-43E1-BFB6-9E337A7A9684}
 AppName=Phone Mirror (scrcpy)
 AppVersion=8.4-test
 AppPublisher=ShMonGithub
