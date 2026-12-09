@@ -8,7 +8,20 @@
 #  OUTPUT  : message boxes; shortcuts; .ico files and PhoneMirror.exe here;
 #            details in scrcpy-tray.log
 # =====================================================================
-param([switch]$Uninstall)
+    if ($Uninstall) {
+        Remove-Item (Get-StartupLink), (Get-DesktopLink), (Get-StartMenuLink) -ErrorAction SilentlyContinue
+        $launcher = Join-Path $script:AppDir 'PhoneMirror.exe'
+        Remove-Item $launcher -Force -ErrorAction SilentlyContinue
+        $form.Close()
+        if (-not $Quiet) {
+            if (Test-Path $launcher) {
+                Show-Box "The shortcuts are removed and the app is stopped, but PhoneMirror.exe could not be deleted (it is still in use).`nClose it, then delete it by hand.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar." 'Warning'
+            } else {
+                Show-Box "Phone Mirror is uninstalled: the shortcuts and PhoneMirror.exe are removed and the app is stopped.`nIf the taskbar still shows a Phone Mirror button, right-click it and choose Unpin from taskbar.`nYou can then delete this folder." 'Information'
+            }
+        }
+        exit
+    }
 . "$PSScriptRoot\scrcpy-common.ps1"
 $script:ConsoleMode = $false
 Add-Type -AssemblyName System.Windows.Forms

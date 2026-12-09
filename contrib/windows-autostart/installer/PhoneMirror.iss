@@ -1,0 +1,153 @@
+#ifndef ScrcpyDir
+  #error Pass the official scrcpy folder with --define=ScrcpyDir=...
+#endif
+
+[Setup]
+AppId={{PUT-YOUR-EXISTING-GUID-HERE}
+AppName=Phone Mirror (scrcpy)
+AppVersion=8.4-test
+AppPublisher=ShMonGithub
+AppPublisherURL=https://github.com/ShMonGithub/scrcpy
+AppSupportURL=https://github.com/ShMonGithub/scrcpy/issues
+DefaultDirName={autopf}\PhoneMirror
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputBaseFilename=PhoneMirror-Setup-8.4-test
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayIcon={app}\scrcpy.exe
+UninstallLogMode=new
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Files]
+Source: "{#ScrcpyDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\*.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\*.bat"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\*.vbs"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+
+[Run]
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\scrcpy-setup.ps1"""; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; StatusMsg: "Creating shortcuts and starting the app..."
+
+[UninstallRun]
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\scrcpy-setup.ps1"" -Uninstall -Quiet"; WorkingDir: "{app}"; RunOnceId: "PhoneMirrorUninstallQuiet"; Flags: runhidden waituntilterminated; Check: IsQuietUninstall
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\scrcpy-setup.ps1"" -Uninstall"; WorkingDir: "{app}"; RunOnceId: "PhoneMirrorUninstall"; Flags: runhidden waituntilterminated; Check: IsNotQuietUninstall
+Filename: "{app}\adb.exe"; Parameters: "kill-server"; RunOnceId: "PhoneMirrorAdbKill"; Flags: runhidden waituntilterminated
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"
+
+[Code]
+function HasParam(const P: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), P) = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
+function IsQuietUninstall(): Boolean;
+begin
+  Result := HasParam('/VERYSILENT') or HasParam('/SILENT');
+end;
+
+function IsNotQuietUninstall(): Boolean;
+begin
+  Result := not IsQuietUninstall();
+end;
+
+function UninstKey(): String;
+begin
+  Result := ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1');
+end;
+
+function GetPrevInstall(var UninstPath, PrevDir: String): Boolean;
+var
+  S: String;
+begin
+  Result := False;
+  UninstPath := '';
+  PrevDir := '';
+  if RegQueryStringValue(HKCU, UninstKey(), 'UninstallString', S) then
+  begin
+    UninstPath := RemoveQuotes(S);
+    PrevDir := ExtractFileDir(UninstPath);
+    Result := FileExists(UninstPath);
+  end;
+end;
+
+function PsExe(): String;
+begin
+  Result := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+end;
+
+function ProcFilter(const Dir: String): String;
+var
+  D: String;
+begin
+  D := Dir;
+  StringChangeEx(D, '''', '''''', True);
+  Result := '$d=''' + D + '''; $p=@(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and (($_.ExecutablePath+''|''+$_.CommandLine).IndexOf($d,[StringComparison]::OrdinalIgnoreCase) -ge 0) }); ';
+end;
+
+function IsAppRunning(const Dir: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := False;
+  if Exec(PsExe(), '-NoProfile -ExecutionPolicy Bypass -Command "' + ProcFilter(Dir) + 'if ($p.Count -gt 0) { exit 1 } else { exit 0 }"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Result := (Code = 1);
+end;
+
+procedure StopApp(const Dir: String);
+var
+  Code: Integer;
+begin
+  Exec(PsExe(), '-NoProfile -ExecutionPolicy Bypass -Command "' + ProcFilter(Dir) + '$p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 2"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  UninstPath, PrevDir, Msg: String;
+  Code, I: Integer;
+  Running: Boolean;
+begin
+  Result := '';
+  if not GetPrevInstall(UninstPath, PrevDir) then Exit;
+  Running := IsAppRunning(PrevDir);
+  if not WizardSilent then
+  begin
+    if Running then
+      Msg := 'Phone Mirror is running.' + #13#10 + #13#10 + 'The installer will now close it, remove the previous version, then install the new one.'
+    else
+      Msg := 'A previous version of Phone Mirror is installed.' + #13#10 + #13#10 + 'The installer will now remove it, then install the new one.';
+    if MsgBox(Msg, mbInformation, MB_OKCANCEL) = IDCANCEL then
+    begin
+      Result := 'Installation cancelled. Nothing was changed.';
+      Exit;
+    end;
+  end;
+  StopApp(PrevDir);
+  if not Exec(UninstPath, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  begin
+    Result := 'The previous version could not be removed (error ' + IntToStr(Code) + '). Close Phone Mirror and run this installer again.';
+    Exit;
+  end;
+  for I := 1 to 120 do
+  begin
+    if (not RegKeyExists(HKCU, UninstKey())) and (not FileExists(UninstPath)) then Break;
+    Sleep(500);
+  end;
+  if RegKeyExists(HKCU, UninstKey()) then
+    Result := 'The previous version is still installed. Close Phone Mirror and run this installer again.';
+end;
