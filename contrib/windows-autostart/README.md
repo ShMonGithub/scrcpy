@@ -1,4 +1,11 @@
-# scrcpy tray mirror for Windows (v8.4)
+# Phone Mirror for scrcpy (Windows) - v8.5-test
+
+> **Unofficial add-on.** This is not the scrcpy project and is not affiliated with or endorsed by Genymobile.
+> - Official scrcpy, the only official source: https://github.com/Genymobile/scrcpy
+> - This add-on (Windows tray app, installer and setup guide, by ShMonGithub): https://github.com/ShMonGithub/scrcpy/tree/windows-autostart/contrib/windows-autostart
+> - Download: https://github.com/ShMonGithub/scrcpy/releases
+> - Feedback: https://github.com/ShMonGithub/scrcpy/issues/2
+> The installer bundles the official scrcpy v5.0.1 release, unmodified (Apache-2.0). scrcpy itself is developed by Genymobile and its contributors.
 
 **Summary.** Add-on scripts for the official [scrcpy](https://github.com/Genymobile/scrcpy) Windows release.
 A phone icon sits in the system tray. Plug in your Android phone (or double-click the icon) and the screen mirror opens.
