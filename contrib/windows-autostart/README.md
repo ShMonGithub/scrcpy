@@ -3,7 +3,7 @@
 > **Unofficial add-on.** This is not the scrcpy project and is not affiliated with or endorsed by Genymobile.
 > - Official scrcpy, the only official source: https://github.com/Genymobile/scrcpy
 > - This add-on (Windows tray app, installer and setup guide, by ShMonGithub): https://github.com/ShMonGithub/scrcpy/tree/windows-autostart/contrib/windows-autostart
-> - Download: https://github.com/ShMonGithub/scrcpy/releases
+> - Download: https://github.com/ShMonGithub/scrcpy/releases/tag/v8.5-test
 > - Feedback: https://github.com/ShMonGithub/scrcpy/issues/2
 > The installer bundles the official scrcpy v5.0.1 release, unmodified (Apache-2.0). scrcpy itself is developed by Genymobile and its contributors.
 
@@ -11,13 +11,13 @@
 A phone icon sits in the system tray. Plug in your Android phone (or double-click the icon) and the screen mirror opens.
 Close the mirror and the phone is released and ejected, so Windows says it is safe to unplug.
 The app starts with Windows. If USB debugging is not on yet, a guide opens by itself, in English, French or Persian, for your own phone or for a child's phone managed by a parent app. The tray text and the mirror window title show the phone's own name, plus its model when the name does not already contain it.
-It contains no scrcpy code and no binaries: you add these scripts to the official scrcpy folder.
+The Windows installer bundles the official scrcpy v5.0.1, unmodified. You can also install manually by adding these scripts to an official scrcpy folder.
 
 ## At a glance
 
 | You want to... | Do this |
 |---|---|
-| Install | Copy these files next to `scrcpy.exe`, double-click `scrcpy-setup.bat` |
+| Install | Run the Windows installer from the release page, or copy these files next to `scrcpy.exe` and double-click `scrcpy-setup.bat` |
 | Mirror the phone | Plug it in (or double-click the tray icon) |
 | Unplug safely | Close the mirror window, or tray menu > Safely unplug phone |
 | Set up USB debugging | Follows by itself, or tray menu > Phone setup guide |
@@ -59,6 +59,14 @@ scrcpy-stop.bat -> scrcpy-eject.ps1 -> asks the tray app (or does it itself)
 | Red | Error: see `scrcpy-tray.log` or create a diagnostic report |
 
 ## Install
+
+### Option A: Windows installer (recommended)
+
+1. Open the [v8.5-test release](https://github.com/ShMonGithub/scrcpy/releases/tag/v8.5-test) and download the installer from the **Assets** list.
+2. Run it. The installer is unsigned, so Windows SmartScreen may warn you. If it does, click **More info**, then **Run anyway**.
+3. The installer bundles the official scrcpy v5.0.1, unmodified (Apache-2.0). It is not made by Genymobile.
+
+### Option B: manual install
 
 1. Download the official scrcpy Windows zip that matches your PC from the [releases page](https://github.com/Genymobile/scrcpy/releases) and unzip it. For a 64-bit Intel/AMD PC: [scrcpy-win64-v5.0.1.zip](https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip). (Windows on ARM needs the ARM64 build.)
 2. Copy all the files of this folder into the unzipped scrcpy folder, next to `scrcpy.exe`.
