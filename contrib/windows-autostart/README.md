@@ -116,4 +116,4 @@ The language is remembered per phone: once USB debugging works, the app reads th
 4. When scrcpy ends, adb is always stopped. Exit code 0 after 3 seconds or more means you closed the window, so the phone is ejected.
 5. Only the phone whose adb serial matches is ejected. Everything is written to `scrcpy-tray.log`. Your guide choices are kept in `scrcpy-settings.json`.
 
-Licence: scrcpy is Apache-2.0. These scripts are unofficial and not affiliated with Genymobile.
+Licence: scrcpy is Apache-2.0, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). These scripts are unofficial and not affiliated with Genymobile.
